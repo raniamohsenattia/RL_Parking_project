@@ -161,18 +161,18 @@ def build_model(algo: str, env: gym.Env, use_her: bool,
                 seed: int, tensorboard_log: str):
     """
     Instantiate an SB3 model with or without HER replay buffer.
-
+ 
     algo     : "DDPG" | "TD3" | "SAC"
     use_her  : whether to attach HerReplayBuffer
     """
     n_actions = env.action_space.shape[0]
-
+ 
     # DDPG and TD3 need explicit action noise for exploration
     action_noise = NormalActionNoise(
         mean=np.zeros(n_actions),
         sigma=0.1 * np.ones(n_actions),
     )
-
+ 
     common_kwargs = dict(
         policy            = "MultiInputPolicy",
         env               = env,
@@ -180,12 +180,13 @@ def build_model(algo: str, env: gym.Env, use_her: bool,
         batch_size        = BATCH_SIZE,
         buffer_size       = REPLAY_BUFFER_SIZE,
         tau               = POLYAK,
+        learning_starts   = 1000,     # wait for at least 1 full episode before sampling
         verbose           = 0,
         seed              = seed,
         tensorboard_log   = tensorboard_log,
         device            = "auto",   # uses GPU if available
     )
-
+ 
     her_kwargs = dict(
         replay_buffer_class  = HerReplayBuffer,
         replay_buffer_kwargs = dict(
@@ -193,7 +194,7 @@ def build_model(algo: str, env: gym.Env, use_her: bool,
             goal_selection_strategy = GOAL_STRATEGY,
         ),
     )
-
+ 
     if algo == "DDPG":
         model = DDPG(
             action_noise = action_noise,
@@ -211,9 +212,8 @@ def build_model(algo: str, env: gym.Env, use_her: bool,
         )
     else:
         raise ValueError(f"Unknown algorithm: {algo}")
-
+ 
     return model
-
 
 # ──────────────────────────────────────────────────────────────────────────────
 # 4.  SINGLE RUN
